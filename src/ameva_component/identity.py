@@ -64,6 +64,9 @@ ALLOWED_CAPABILITIES: dict[str, frozenset[str]] = {
 
 VALID_COMPONENT_TYPES: frozenset[str] = frozenset(ALLOWED_CAPABILITIES.keys())
 
+# "amv-" is the current package prefix; "termux-" is the prefix used before the rename.
+COMPONENT_ID_PREFIXES: tuple[str, ...] = ("amv-", "termux-")
+
 
 @dataclass(frozen=True)
 class ComponentInfo:
@@ -73,7 +76,7 @@ class ComponentInfo:
     지원하지 않는 Capability는 목록에 넣으면 안 됩니다.
     """
     protocol:       str              # 항상 PROTOCOL_COMPONENT
-    component_id:   str              # e.g. "termux-diffusion"
+    component_id:   str              # e.g. "amv-diffusion"
     component_type: str              # "llm", "stt", "tts", "vision", "diffusion", "train", "browser"
     version:        str              # semver e.g. "1.2.0"
     capabilities:   tuple[str, ...]  # 실제 지원하는 Capability만
@@ -88,9 +91,9 @@ class ComponentInfo:
                 f"Invalid protocol: '{self.protocol}' (expected '{PROTOCOL_COMPONENT}')"
             )
 
-        if not self.component_id.startswith("termux-"):
+        if not self.component_id.startswith(COMPONENT_ID_PREFIXES):
             raise ValueError(
-                f"component_id must start with 'termux-': '{self.component_id}'"
+                f"component_id must start with one of {COMPONENT_ID_PREFIXES}: '{self.component_id}'"
             )
 
         if self.component_type not in VALID_COMPONENT_TYPES:

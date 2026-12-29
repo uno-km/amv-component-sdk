@@ -4,12 +4,16 @@
 import dataclasses
 import importlib
 import pkgutil
+import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
+import pytest
+
 import ameva_component
+from ameva_component.identity import PROTOCOL_COMPONENT, ComponentInfo
 
 
 def test_every_module_imports():
@@ -20,7 +24,19 @@ def test_every_module_imports():
 
 
 def test_version_matches_metadata():
-    assert ameva_component.__version__ == "0.1.2"
+    text = (Path(__file__).parent.parent / "pyproject.toml").read_text(encoding="utf-8")
+    assert ameva_component.__version__ == re.search(r'^version = "(.+)"$', text, re.M).group(1)
+
+
+@pytest.mark.parametrize("component_id", ["amv-llamacpp", "termux-llamacpp"])
+def test_component_id_accepts_current_and_former_prefix(component_id):
+    ComponentInfo(PROTOCOL_COMPONENT, component_id, "llm", "1.0.0", ("llm.chat",)).validate()
+
+
+@pytest.mark.parametrize("component_id", ["llamacpp", "other-llamacpp", "", "xamv-llamacpp"])
+def test_component_id_rejects_other_prefixes(component_id):
+    with pytest.raises(ValueError, match="component_id must start with"):
+        ComponentInfo(PROTOCOL_COMPONENT, component_id, "llm", "1.0.0", ("llm.chat",)).validate()
 
 
 def test_dataclasses_do_not_require_slots():
